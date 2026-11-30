@@ -650,12 +650,12 @@ document.getElementById('timer_ta').addEventListener('keydown', e => {
 const DIRTSHIFT_SECTIONS = {
 	'Data source':                   ['zeroinput_conf', 'vz_host_port', 'vz_chans'],
 	'Averaging':                     ['average_days', 'day_weights_pct'],
-	'Reserve':                       ['reserve_pct', 'limit_discharge_rate'],
+	'Discharge':                     ['limit_discharge_rate'],
 	'Grid intensity':                ['vz_dirtiness_uuid'],
 	'Location (PV forecast)':        ['latitude', 'longitude'],
 	'Battery energy':                ['PV_to_bat_efficiency', 'bat_to_AC_efficiency', 'max_days_empty_battery', 'battery_capacity_wh'],
-	'Precharge':                     ['precharge_enabled', 'precharge_cleanest_pct', 'round_trip_margin'],
-	'Wallbox':                       ['wallbox_enabled', 'wallbox_ip', 'wallbox_output', 'wallbox_cleanest_pct', 'wallbox_absolute_max', 'wallbox_typical_power'],
+	'Precharge':                     ['precharge_enabled', 'round_trip_margin'],
+	'Wallbox':                       ['wallbox_enabled', 'wallbox_ip', 'wallbox_output', 'wallbox_cleanest_pct', 'wallbox_absolute_max', 'wallbox_typical_power', 'wallbox_min_slots'],
 	'Other':                         ['disable_zeroinput_timer', 'logfile'],
 };
 

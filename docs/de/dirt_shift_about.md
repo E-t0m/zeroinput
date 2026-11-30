@@ -1,13 +1,13 @@
 # dirt_shift — Kurzübersicht
-*v2.1*
+*v2.2*
 
 ## Zweck
 
-`dirt_shift` verschiebt die Entladung eines PV-Heimspeichers gezielt in die Netzstunden mit
-der höchsten CO₂-Intensität. Der deutsche Strommix ist abends, nachts und früh morgens
+`dirt_shift` verschiebt die Entladung eines PV-Heimspeichers gezielt in die Viertelstunden mit
+der höchsten CO₂-Intensität des Netzes. Der deutsche Strommix ist abends, nachts und früh morgens
 ungünstig (wenig PV, hohe Last, fossile Spitzen) und tagsüber sauber. Wer wählen kann, *wann*
-die Batterie statt des Netzes den Verbrauch deckt, spart in den dreckigsten Stunden am meisten
-Emissionen. `dirt_shift` lenkt den verfügbaren Akkuinhalt daher in genau diese Stunden.
+die Batterie statt des Netzes den Verbrauch deckt, spart in den dreckigsten Viertelstunden am meisten
+Emissionen. `dirt_shift` lenkt den verfügbaren Akkuinhalt daher in genau diese Viertelstunden.
 
 Die Batterie steuert das Programm nicht selbst: Es schreibt viertelstündlich eine
 `timer.txt`, die **zeroinput** ausliest und umsetzt. Die PV-Durchleitung ins Haus bleibt dabei
@@ -21,10 +21,11 @@ Bei jedem Lauf werden zusammengeführt: der **Hausverbrauch** (7-Tage-Mittel aus
 anhaltenden Leerzustand rekonstruiert, gegen kurze Spannungsausreißer und Sensorfehler
 abgesichert), die **PV-Prognose** (empirische Anlagenkurve, skaliert mit der
 Strahlungsvorhersage von Open-Meteo) und die **Netz-CO₂-Intensität** (Anteil der Erneuerbaren
-an der Last aus der Stromampel von Energy-Charts, ersatzweise die Day-Ahead-Prognose von SMARD).
-Fehlende Daten werden mehrstufig abgefedert: Fällt die Stromampel aus, springt SMARD ein; fehlt
-dort die Verbrauchsprognose, dient das Profil des letzten verfügbaren Tages als Ersatz; fallen
-beide Quellen aus, überbrückt ein Cache einen Tag, sofern er eine Prognose für heute enthält. Reicht auch das nicht, modelliert ein **Notmodus**
+an der Last aus der Stromampel von Energy-Charts, daneben ständig die Day-Ahead-Prognose von SMARD).
+Fehlende Daten werden mehrstufig abgefedert: Fällt die Stromampel aus, gelten ihre
+zwischengespeicherten Werte weiter, danach füllt SMARD auf, umgerechnet auf die Skala der
+Stromampel, so dass kein Sprung entsteht; fehlt bei SMARD die Verbrauchsprognose, dient das
+Profil des letzten verfügbaren Tages als Ersatz. Deckt keine Quelle das Fenster ab, modelliert ein **Notmodus**
 aus Solar- und Windprognose (Open-Meteo) sowie einem festen bundesweiten Lastprofil einen
 relativen Dreckigkeitsverlauf — deutlich gekennzeichnet, nie mit echten Daten verwechselt. Erst
 wenn selbst das Wetter nicht abrufbar ist, hinterlässt `dirt_shift` einen „Alles-erlaubt"-Timer,
@@ -33,30 +34,36 @@ physikalisch unmöglich unter „leer" fällt, löst unabhängig davon eine Warn
 zwischen einer defekten Komponente (z. B. einem Wechselrichter, der Leistung anfordert, aber
 nicht liefert) und einer zu niedrig eingestellten Umwandlungseffizienz unterscheidet.
 
-## Rote und grüne Zonen
+## Netzdreckigkeit je Viertelstunde
 
-Aus dem Verhältnis erneuerbare Erzeugung zu Last entsteht je Stunde ein Dreckigkeitswert. Über
-das rollierende 24-Stunden-Fenster ab der aktuellen Stunde wird dessen Median gebildet: die
-sauberere Hälfte wird **grün**, die dreckigere **rot**. Der Schnitt passt sich damit der
-tatsächlichen Streuung an, statt an einer festen Schwelle zu hängen.
+Aus dem Verhältnis erneuerbare Erzeugung zu Last entsteht je Viertelstunde ein Dreckigkeitswert,
+über ein rollierendes 24-Stunden-Fenster ab der laufenden Viertelstunde. Die Stromampel liefert
+Viertelstundenwerte, SMARD Stundenwerte, die für ihre vier Viertelstunden gelten.
 
-## Entladesteuerung
+## Entladeplan
 
-Zurückgehalten wird eine **Reserve** — der Bedarf der kommenden roten Stunden bis zur nächsten
-PV-Ladephase, abzüglich des bis dahin erwarteten Überschusses (an einem sonnigen Tag füllt sich
-der Akku ohnehin, dann ist die Reserve null). Daraus folgt der Modus je Stunde:
+Bei jedem Lauf verteilt `dirt_shift` den Akkuinhalt auf die Viertelstunden mit Bedarf, die
+dreckigste zuerst, dann die nächst-dreckige und so weiter. Eine Simulation des Akkuinhalts
+prüft dabei, dass keine spätere geplante Viertelstunde leer ausgeht, und rechnet den erwarteten
+PV-Überschuss ein: Was er beim Laden über die Kapazität hinaus abregeln würde, wird vorher
+ausgegeben. Daraus ergibt sich der Zeitraum von selbst:
 
-- **grün, Inhalt über der Reserve** → freie Entladung.
-- **grün, Inhalt darunter** → kein Entladen (das Haus läuft am Netz), damit der Inhalt für die
-  dreckigen Stunden bereitsteht — aber nur, wenn diese spürbar dreckiger sind als die laufende Stunde
-  und der Akku durch den kommenden Überschuss nicht überlaufen würde; sonst deckt der Akku den
-  laufenden Verbrauch weiter.
-- **rot** → freie Entladung, wenn der Inhalt reicht; sonst gedeckelt auf den Hausanteil, wobei
-  die eine dreckigste Stunde des Fensters unbegrenzt bedient wird.
+- **Akku reicht** (oft im Sommer) → er deckt alles bis zur nächsten Aufladung, es gibt nichts zu
+  verteilen.
+- **Akku reicht nicht** (oft im Winter) → er geht nur in die dreckigsten Viertelstunden; der Rest
+  des Bedarfs läuft über das Netz.
 
-Die Deckelung wirkt zweifach: als Leistungsgrenze (Watt) und als Energiebudget je Viertelstunde
-(gegen die tatsächlich gemessene PV gerechnet). So wird sowohl eine kurze Lastspitze als auch
-eine dauerhaft erhöhte Last ins Netz gedrängt statt in den Akku.
+Für die laufende Viertelstunde folgt daraus der Modus:
+
+- **nichts geplant** → kein Entladen, damit der Inhalt für die dreckigeren Viertelstunden
+  bereitsteht.
+- **geplant, keine dreckigere geplante Viertelstunde voraus** → freie Entladung.
+- **sonst** → gedeckelt auf die geplante Energie, mit einem Zuschlag, der mit der Dreckigkeit
+  wächst.
+
+Die Deckelung wirkt zweifach: als Leistungsgrenze (Watt) und als Energiebudget der Viertelstunde
+aus dem Plan. So wird sowohl eine kurze Lastspitze als auch eine dauerhaft erhöhte Last ins Netz
+gedrängt statt in den Akku.
 
 ## Ein Tag im Betrieb
 
@@ -76,30 +83,32 @@ Die im Akku gespeicherte Energie ersetzt damit Netzstrom in den dreckigsten Stun
 ## Optionale Zusatzfunktionen
 
 **Wallbox.** `dirt_shift` kann das Relais einer Wallbox über ein Tasmota-Gerät schalten, wenn
-eine von drei — voneinander unabhängigen — Bedingungen zutrifft: die Stunde gehört zu den
-saubersten des Fensters, der Akku hat Überschuss über seine Reserve, oder der Akku ist voll und
-PV liefert gerade Überschuss.
+eine von drei — voneinander unabhängigen — Bedingungen zutrifft: die Viertelstunde gehört zu den
+saubersten des Fensters, der Akku hat Energie übrig, die keine geplante Viertelstunde braucht,
+oder der Akku ist voll und PV liefert gerade Überschuss.
 Fehlt für einen Pfad die nötige Messung (z. B. der Akkuinhalt), fällt nur dieser Pfad weg, die
 übrigen entscheiden weiter; nur wenn keiner der drei entscheidbar ist, bleibt das Relais
 unverändert. Ein Auto muss ohnehin aus dem Netz geladen werden — der Zweck ist, die sauberste
-Stunde dafür zu wählen. Lädt die Wallbox über den Sauberkeits-Pfad, während der Akku seine
-Reserve nicht deckt und auch sonst keinen Überschuss hat, wird dessen Entladung auf den
-Hausanteil begrenzt, sodass der Ladestrom aus dem Netz kommt und nicht die Nachtreserve leert.
-Nur selbst eingeschaltete Relais werden auch wieder abgeschaltet; eine manuelle Ladung bleibt
-unangetastet. Die Wallbox wird auch gesteuert, wenn der Timer deaktiviert ist.
+Zeit dafür zu wählen. Solange die Wallbox lädt, gibt der Akku nur die geplante Energie ab,
+bei übriger Energie auch diese; der übrige Ladestrom kommt aus dem Netz und braucht nicht den
+Plan für die dreckigen Viertelstunden auf. Nur selbst eingeschaltete Relais werden auch wieder abgeschaltet;
+eine manuelle Ladung bleibt unangetastet. Die Wallbox wird auch gesteuert, wenn der Timer
+deaktiviert ist.
 
-**Precharge.** In den saubersten Stunden kann PV gezielt in den Akku statt ins Haus gelenkt
-werden; das Haus bezieht in dieser sauberen Stunde aus dem Netz, damit später mehr Ladung für die
-dreckigen Stunden bereitsteht. Das kostet den Rundlaufverlust und lohnt nur, solange der Akku
-nicht ohnehin voll wird — also eher an windigen, trüben Tagen als an Sonnentagen. Die Stellschraube
-`round_trip_margin` legt fest, wie deutlich der CO₂-Gewinn sein muss: nahe 1 so sauber wie
-möglich, größer sparsamer. Precharge rechnet nur mit echten Netzdaten und ist im Notmodus aus. Die Wechselrichter-Durchleitung wird nie auf 0 gedrosselt, damit
-zeroinput die Timer-Zeile in jedem Fall als gültig erkennt.
+**Precharge.** Abschaltbar; ausgeschaltet geht PV immer zuerst ins Haus. Eingeschaltet kann PV in
+sauberen Viertelstunden gezielt in den Akku statt ins Haus gelenkt werden; das Haus bezieht in
+dieser Zeit aus dem Netz, damit später mehr Ladung für dreckige Viertelstunden bereitsteht, die der
+Plan sonst nicht bedienen könnte. Das kostet den Rundlaufverlust und lohnt nur, solange der Akku
+nicht ohnehin für alles reicht — also eher an windigen, trüben Tagen als an Sonnentagen. Die
+Stellschraube `round_trip_margin` legt fest, wie deutlich der CO₂-Gewinn sein muss: nahe 1 so
+sauber wie möglich, größer sparsamer. Precharge rechnet nur mit echten Netzdaten und ist im
+Notmodus aus. Die Wechselrichter-Grenze steht in Watt; ist fast die ganze PV umzulenken,
+schaltet zeroinput den Wechselrichter für die Viertelstunde ab.
 
 ## Betrieb
 
-Aufruf viertelstündlich per cron. `-v` zeigt Zone, Akkustand, Reserve und Modus; `-debug`
-zusätzlich die stündliche Übersichtstabelle. Alle anlagenspezifischen Werte stehen in
+Aufruf viertelstündlich per cron. `-v` zeigt Akkustand, Plan, Modus und die stündliche
+Übersichtstabelle mit den Viertelstundenwerten, `-w` die Wallbox, `-debug` zusätzlich die Rohdaten. Alle anlagenspezifischen Werte stehen in
 `dirt_shift.conf`; geteilte Größen liest `dirt_shift` aus `zeroinput.conf`, ohne sie zu ändern.
 Einmal täglich schreibt `dirt_shift` zusätzlich `pv_forecast.json` mit der PV-Tagesprognose in
 kWh — eine reine Nebenausgabe für das Projekt
