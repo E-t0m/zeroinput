@@ -231,6 +231,7 @@ RUNTIME_NO_RELOAD = {
 HEAT_FAIL_FRACTION = 0.5	# heat-protect cap fraction of max_input_power when the selected sensor has no reading
 STAGE_HOLD_CYCLES = 7		# hold power_demand this many cycles after a stage 2->1 transition: the inverters need ~4-5 s to settle after the hard switch, and reacting to that transient would make the control loop fight its own transition
 NO_ENERGY_LIMIT = -1		# energy field of a timer line: any negative value means "no energy budget at all" (see discharge_times.energy_exceeded); also the default without a usable timer file
+MIN_INPUT_FLOOR = 10		# W: absolute lower bound of the control range, used when the inverter configuration could deliver even less. The effective bound is min_input_power, derived from the drivers (staging.min_deliverable_power)
 
 # battery voltage thresholds, expressed PER CELL so they scale with conf['cell_count'].
 # The value for a 16S LiFePO4 pack (51.2 V nominal) is noted next to each constant.
@@ -397,6 +398,18 @@ def check_max_input_power(drivers, conf):
 		      'heat-protection fallback are scaled to max_input_power.' % (
 		      conf['max_input_power'], cap, cap))
 	return cap
+
+def derive_min_input_power(drivers, conf):
+	"""Lower bound of the control range: the smallest power_demand that makes
+	power actually flow. Derived from the drivers instead of assumed, because a
+	unit with a high min_power — or a group whose count multiplies it — cannot
+	deliver anything below that. A request in that band would be carried through
+	the status line, the volkszaehler channel and the power history while the
+	inverters are asleep, which also distorts the load estimate the predictor
+	derives from that history. MIN_INPUT_FLOOR applies to configurations that
+	could deliver even less."""
+	return max(MIN_INPUT_FLOOR, staging.min_deliverable_power(
+		drivers, conf['single_inverter_threshold'], conf['max_input_power']))
 
 def heat_protect_cap(mppt_data, max_input_power):
 	"""Heat protection: linear power cap driven by one selected temperature sensor.
@@ -698,6 +711,7 @@ if __name__ =="__main__":
 			      'served by stage 1 alone' % (_s1_cap, conf['single_inverter_threshold']))
 		check_max_input_power(inverter_drivers, conf)							# capacity check, informational
 		_checked_max_input = (conf['max_input_power'], conf['single_inverter_threshold'])
+		min_input_power = derive_min_input_power(inverter_drivers, conf)		# lower bound of the control range
 		# coverage-gap check: power ranges no inverter combination can deliver
 		_gaps = staging.find_coverage_gaps(
 			inverter_drivers, conf['single_inverter_threshold'], conf['max_input_power'])
@@ -718,6 +732,7 @@ if __name__ =="__main__":
 			print('inverters: %s' % ', '.join(
 				'%s(%s x%i stages%s %i-%iW)' % (d.id, d.__class__.__name__,
 				 d.count, d.stages, d.min_power, d.max_power) for d in inverter_drivers))
+			print('min input power %i W — below it feed-in is switched off' % min_input_power)
 		if verbose: print('reading power meter data\n')
 
 		# wait for real battery voltage data before entering the main loop —
@@ -757,6 +772,7 @@ if __name__ =="__main__":
 			if (conf['max_input_power'], conf['single_inverter_threshold']) != _checked_max_input:	# re-check capacity after a reload changed it
 				check_max_input_power(inverter_drivers, conf)
 				_checked_max_input = (conf['max_input_power'], conf['single_inverter_threshold'])
+				min_input_power = derive_min_input_power(inverter_drivers, conf)		# same two values decide the lower bound
 			if conf['discharge_timer'] and timer is None: timer = discharge_times()				# init timer if newly enabled
 			if not conf['discharge_timer']: timer = None										# disable timer if turned off
 			display_stats(in_pc, timer if conf['discharge_timer'] else None)							# console / web output
@@ -901,11 +917,11 @@ if __name__ =="__main__":
 					max_input = heat_cap
 					if verbose: status_text += heat_status
 				
-				if power_demand	< 10:			# keep it positive with a little gap on bottom
+				if power_demand	< min_input_power:	# below this nothing is fed in anyway: do not carry a request no inverter answers
 					power_demand	= 0				# disable input
 					adjusted_power = True
 					send_history[-1] = power_demand
-					status_text	+= ', inverter MIN power limit'
+					status_text	+= ', inverter MIN power limit %i W' % min_input_power
 				
 				if power_demand	> max_input:
 					power_demand	= max_input

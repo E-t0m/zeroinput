@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-# zeroinput - input_power_staging: staged power distribution v2.3
+# zeroinput - input_power_staging: staged power distribution v2.4
 #
 # Pure functions (no I/O) so they can be unit-tested in isolation.
 # Driver objects passed in need: .id .stages .count .min_power .max_power
@@ -178,6 +178,33 @@ def delivered_power(power_demand, drivers, single_threshold):
 	deliv  = sum(w * by_id[i].count for i, w in alloc.items() if i in by_id)
 	active = count_active_units(alloc, drivers)
 	return deliv, active
+
+
+def min_deliverable_power(drivers, single_threshold, max_input_power):
+	"""Smallest power_demand that makes power actually flow, found along the real
+	control path.
+
+	Below this value distribute() puts every unit to sleep: a unit cannot run
+	under its min_power, and a group of count N splits its share equally, so the
+	group needs N * min_power before any of its units may run at all. Without
+	this bound power_demand would keep carrying a request through the status
+	line, the volkszaehler channel and send_history while the inverters are
+	asleep and nothing is fed in.
+
+	Derived rather than calculated, for the same reason find_coverage_gaps()
+	sweeps: the sleeper redistribution in distribute() makes the real lower
+	bound depend on the whole group layout, not on a single min_power. The
+	search stops at the first delivering value, so it ends early.
+
+	Returns 0 when no demand up to max_input_power delivers anything (an empty
+	or unusable inverter configuration)."""
+	if not drivers or max_input_power <= 0:
+		return 0
+	for demand in range(1, int(max_input_power) + 1):
+		deliv, _ = delivered_power(demand, drivers, single_threshold)
+		if deliv > 0:
+			return demand
+	return 0
 
 
 def find_coverage_gaps(drivers, single_threshold, max_input_power):
