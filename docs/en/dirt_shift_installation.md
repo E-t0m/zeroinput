@@ -160,6 +160,7 @@ On each run the fresh energy content is fetched and `timer.txt` is rewritten wit
 
 - `-v` — verbose console output with hourly overview table and timer lines
 - `-w` — wallbox output (alone or together with `-v`)
+- `-g` — graph of the grid dirtiness over the 96 quarter hours of the window, `■` real data, `□` substitute values, `=` on the axis wallbox times
 - `-html` — HTML header/footer around the output (for embedding in a web UI)
 - `-debug` — additionally the raw data (includes `-v` and `-w`)
 - `-avgnew` — forces a fresh fetch of every cache (7-day average, PV curve, radiation forecast, grid data)

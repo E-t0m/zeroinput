@@ -47,14 +47,15 @@ FUNCS = ['_dirt_rank_pct', 'slot_of_day', 'plan_discharge', 'slot_decision',
          'wallbox_should_be_on', 'wallbox_decide', 'wallbox_energy_ok',
          'wallbox_voltage_ok', '_wind_index', 'emergency_grid_data',
          '_empty_anchor', '_neg_content_diagnosis', '_ampel_days',
-         '_valid_day']
+         '_valid_day', '_dirt_graph', '_wallbox_dirt_slots']
 CONSTS = ['SLOT_MINUTES', 'SLOT_HOURS', 'SLOTS_PER_HOUR', 'SLOTS_PER_DAY',
           'WALLBOX_ENERGY_ON_FACTOR', 'WALLBOX_V_ON_PER_CELL',
           'WALLBOX_V_OFF_PER_CELL',
           'EMERGENCY_WIND_V_CUTIN', 'EMERGENCY_WIND_V_RATED',
           'EMERGENCY_LOAD_PROFILE', 'EMERGENCY_WIND_WEIGHT',
           'EMERGENCY_SOLAR_WEIGHT', 'EMPTY_MIN_DURATION_S',
-          'IMPLAUSIBLE_V_PER_CELL', 'NEG_CONTENT_WARN_FRACTION', 'GRID_MIN_HOURS']
+          'IMPLAUSIBLE_V_PER_CELL', 'NEG_CONTENT_WARN_FRACTION', 'GRID_MIN_HOURS',
+          'GRAPH_ROWS', 'GRAPH_STEP', 'GRAPH_REAL', 'GRAPH_SUBSTITUTE']
 
 M = _load_pure(FUNCS, CONSTS)
 CONF = {
@@ -585,13 +586,54 @@ def test_precharge_threshold_line():
 	alloc = [0.0, 100.0, 300.0, 300.0, 0.0]
 	check('nothing unserved (substitutes do not count)', pl(dirt, stale, demand, alloc, 14.6, now).endswith('nothing unserved — pvpt untouched'))
 
+def test_dirt_graph():
+	print('-g graph: fixed 20 rows, filled square real, empty square substitute')
+	import io, contextlib
+	now = datetime.now().replace(hour=22, minute=50, second=0, microsecond=0)	# slot 91 (22:45)
+	ratio = [None] * 96
+	ratio[91] = 1 - 0.47			# 47 -> 45 row, first column
+	ratio[92] = 1 - 0.95			# 95 -> top row
+	ratio[93] = 1 - 1.20			# above the scale -> top row
+	ratio[94] = 1 + 0.10			# negative dirt% -> bottom row
+	ratio[0] = 1 - 0.30				# 00:00, substitute
+	ratio[90] = 1 - 0.04			# 22:30, last column
+	out = io.StringIO()
+	with contextlib.redirect_stdout(out):
+		M['_dirt_graph'](now, {'ratio': ratio, 'stale': {0}})
+	lines = out.getvalue().split('\n')
+	check('header from the slot start', lines[0].startswith('dirt% graph from today 22:45'), lines[0])
+	rows = lines[1:21]
+	check('always 20 rows, 95 down to 0', [int(l[:3]) for l in rows] == list(range(95, -1, -5)))
+	col = lambda row, k: (rows[19 - row // 5] + ' ' * 100)[4 + k]
+	check('47 in the 45 row', col(45, 0) == '■')
+	check('95 and above in the top row', col(95, 1) == '■' and col(95, 2) == '■')
+	check('negative in the bottom row', col(0, 3) == '■')
+	check('substitute as empty square', col(30, 5) == '□')
+	check('last column is the slot before now', col(0, 95) == '■')
+	check('empty slot leaves the column empty', all(col(r, 10) == ' ' for r in range(0, 100, 5)))
+	check('axis: + at full hours', lines[21][4:10] == '-+---+', lines[21])
+	check('hour labels under the +', lines[22][5:7] == '23' and lines[22][9] == '0', lines[22])
+	check('no blank line before the graph, no wallbox legend without wallbox', lines[0].endswith('substitute'), lines[0])
+	# wallbox marks: the dirt path (rank <= 30 %, dirt% <= 50 in CONF) on the axis
+	ratio = [1 - d / 100.0 for d in [60] * 48 + [20] * 8 + [70] * 40]	# 8 clean slots 12:00..13:45
+	stale = set(range(52, 56))											# the last four of them substitutes
+	wb = M['_wallbox_dirt_slots']({'ratio': ratio, 'stale': stale})
+	check('wallbox slots: clean real data only', wb == {48, 49, 50, 51}, sorted(wb))
+	out = io.StringIO()
+	now = now.replace(hour=11, minute=0)							# slot 44, columns 4..7 = slots 48..51
+	with contextlib.redirect_stdout(out):
+		M['_dirt_graph'](now, {'ratio': ratio, 'stale': stale}, wb)
+	lines = out.getvalue().split('\n')
+	check('legend names the wallbox mark', lines[0].endswith('= wallbox (dirt path)'), lines[0])
+	check('= on the axis in the wallbox slots', lines[21][4:14] == '+---====+-', lines[21])
+
 
 for t in (test_slots, test_rank, test_plan_clear_day, test_plan_hazy_day, test_plan_winter_keeps_rest,
           test_plan_summer_spends_all, test_plan_feasibility, test_slot_decision, test_precharge,
           test_wallbox_hysteresis, test_wallbox_spare_without_pv, test_wallbox_dirt_path,
           test_wallbox_downgrade, test_emergency, test_ampel_parse,
           test_empty_anchor, test_neg_content_warn, test_precharge_ac_watts, test_wallbox_hold, test_export_once, test_capacity_below_content, test_weather_days, test_day_names, test_precharge_threshold_line,
-          test_compose_window, test_grid_cache_layout):
+          test_compose_window, test_grid_cache_layout, test_dirt_graph):
 	t()
 
 print()

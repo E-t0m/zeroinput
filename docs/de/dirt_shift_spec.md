@@ -274,6 +274,7 @@ Einmal pro Kalendertag schreibt `write_daily_pv_forecast` neben `dirt_shift.py` 
 | ohne | nur Fehler und Warnungen, darunter ein fehlgeschlagenes Schalten der Wallbox |
 | `-v` | Datenquellen, Akkuinhalt, Stundentabelle, Plan und Modus, geschriebene Timer-Zeilen |
 | `-w` | Wallbox: die drei Bedingungen, die Entscheidung, Meldungen zum Tasmota-Gerät; allein oder zusammen mit `-v` |
+| `-g` | Grafik der Netzdreckigkeit über das Fenster (siehe unten); allein oder zusammen mit den anderen |
 | `-debug` | zusätzlich die Rohdaten (siehe unten); schließt `-v` und `-w` ein |
 
 Ein gesetztes `logfile` schaltet `-v` ein, mit `wallbox_enabled` auch `-w`.
@@ -331,6 +332,8 @@ Der Mindestabstand (`precharge_round_trip_gap`) und die Obergrenze: Umlenken kan
 **Timer-Zeilen:** `timer: …` für jede geschriebene Zeile, bei Begrenzung zwei (aktuelle Viertelstunde und Freigabe nach 30 Minuten).
 
 **Wallbox (`-w`):** vier Zeilen `wallbox: dirt_ok …`, `energy_ok …`, `voltage_ok …`, `should_on … action: …` (Beispiel in der Installationsanleitung), dazu Meldungen wie `tasmota status query failed` oder `voltage path skipped`.
+
+**Grafik (`-g`):** `dirt%` je Viertelstunde des Fensters als Textgrafik, eine Spalte je Viertelstunde ab der laufenden (96 Spalten). Die y-Achse hat immer 20 Zeilen mit festem Maßstab in 5er-Schritten von 0 bis 95, damit die Lage auf einen Blick lesbar und von Lauf zu Lauf vergleichbar ist. Ein Wert steht in der Zeile seines 5er-Bereichs (47 in der Zeile 45); Werte unter 0 stehen in der untersten, ab 95 in der obersten Zeile. `■` (ausgefülltes Quadrat) markiert echte Netzdaten (Energy-Charts oder umgerechnetes SMARD), `□` (leeres Quadrat) einen Ersatzwert. An der Achse steht `+` bei jeder vollen Stunde, darunter die Stunde. Mit `wallbox_enabled` steht `=` auf der Achse in jeder Viertelstunde, in der der Sauberkeits-Pfad der Wallbox einschalten würde, beurteilt aus Sicht dieses Laufs und nur über echte Daten; Energie- und Spannungs-Pfad hängen vom Akku und der PV im jeweiligen Moment ab und erscheinen nicht, die Mindestdauer `wallbox_min_slots` ebenfalls nicht. Ein gesetztes `logfile` schaltet `-g` nicht ein.
 
 **Rohdaten (`-debug`):** je Tag der Abfragen eine Zeile `begin … end … rows`, `basic_load by hour`, `PV curve by hour`, bei der stündlichen Aktualisierung `Energy-Charts ratio by quarter hour (today)` und `SMARD ratio by hour (Datum)` bzw. `SMARD: today and tomorrow already cached, not fetched`, die Zeile `grid cache: …` (was der Cache beider Quellen für heute und morgen hält, Energy-Charts in Viertelstunden, SMARD in Stunden, und der `rest`, mit dem SMARD umgerechnet würde, mit der Viertelstunde, aus der er stammt — siehe „Umrechnung“ im Abschnitt CO₂-Intensitätsprofil; er wird nur gebraucht, wo SMARD auffüllt), `dirtiness: this slot already written …` und vor den Timer-Zeilen der Pfad der Timer-Datei (`timer file: …`).
 
@@ -396,6 +399,7 @@ Die Hilfetexte zu jedem Schlüssel stehen als `*_help`-Einträge in `dirt_shift.
 
 - `-v` — ausführliche Ausgabe mit Stundentabelle und Timer-Zeilen
 - `-w` — Ausgabe zur Wallbox
+- `-g` — Grafik der Netzdreckigkeit
 - `-debug` — zusätzlich die Rohdaten (schließt `-v` und `-w` ein)
 - `-avgnew` — alle Caches frisch abrufen
 - `-html` — HTML-Kopf/-Fuß um die Ausgabe

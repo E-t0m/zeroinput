@@ -70,6 +70,7 @@ if '-h' in sys_argv or '--help' in sys_argv:
 	print('dirt_shift %s' % VERSION)
 	print(' -v\t\tverbose console output: data sources, plan, mode, hourly table, timer lines\n',
 	      '-w\t\twallbox output: the three paths, the decision, Tasmota messages\n',
+	      '-g\t\tgraph of dirt% over the 96 quarter hours of the rolling window\n',
 	      '-debug\t\tadditionally the raw data (implies -v and -w)\n', '-html\t\thtml header/footer\n',
 	      '-avgnew\t\tforce a fresh 7-day average, PV curve, radiation forecast and grid data query')
 	exit(0)
@@ -213,6 +214,7 @@ avgnew  = '-avgnew' in sys_argv
 html    = '-html' in sys_argv
 if '-debug' in sys_argv: verbose = True; debug = True
 else: debug = False
+graph   = '-g' in sys_argv
 wb_verbose = debug or ('-w' in sys_argv) or bool(conf.get('logfile') and conf.get('wallbox_enabled'))	# wallbox output (-w) is separate from -v; a logfile records it whenever the wallbox is steered
 
 if verbose and html:
@@ -2041,6 +2043,65 @@ def precharge_divert(dirt, stale, demand, alloc, soc, divertable, content, capac
 	return share_now
 
 
+GRAPH_ROWS = 20		# fixed dirt% scale of the -g graph: 20 rows of 5 points, 0..95
+GRAPH_STEP = 5
+GRAPH_REAL = '■'		# filled square: real grid data
+GRAPH_SUBSTITUTE = '□'	# empty square: substitute value
+
+def _wallbox_dirt_slots(grid_data):
+	"""The quarter hours of the window in which the wallbox's dirt path would
+	switch on, judged from this run: real data only, each slot measured
+	against the same real-data window as the decision itself (see
+	wallbox_should_be_on). The energy and voltage paths depend on the
+	battery and PV at that moment and cannot be foreseen; the minimum
+	on-duration is not included either."""
+	ratio = grid_data['ratio']
+	stale = grid_data.get('stale', set())
+	all_dirt = [(1.0 - x) * 100 if x is not None and s not in stale else None for s, x in enumerate(ratio)]
+	return {s for s, d in enumerate(all_dirt) if d is not None and wallbox_should_be_on(d, all_dirt)}
+
+def _dirt_graph(now, grid_data, wallbox_slots=None):
+	"""Print dirt% over the rolling window as a text graph (-g): one column
+	per quarter hour, starting with the current one (96 columns), and always
+	GRAPH_ROWS rows on a fixed scale of GRAPH_STEP points, 0 at the bottom,
+	so the level can be read at a glance and compared from run to run. A
+	value lands in the row of its 5-point band (47 in the 45 row); below 0 in
+	the bottom row, 95 and above in the top row. GRAPH_REAL (a filled square) marks real grid data
+	(Energy-Charts, or SMARD converted), GRAPH_SUBSTITUTE (an empty square) a substitute value (today's
+	standing in for a tomorrow not yet published, grid_data['stale']); a
+	slot without any value stays empty. The axis carries a '+' at every full
+	hour with the hour below it; with wallbox_slots (see _wallbox_dirt_slots)
+	an '=' replaces the axis character in each quarter hour the wallbox's
+	dirt path would switch on."""
+	ratio = grid_data['ratio']
+	stale = grid_data.get('stale', set())
+	now_slot = slot_of_day(now)
+	slots = [(now_slot + k) % SLOTS_PER_DAY for k in range(SLOTS_PER_DAY)]
+	cells = []
+	for s in slots:
+		if ratio[s] is None:
+			cells.append(None)
+			continue
+		row = int((1.0 - ratio[s]) * 100 // GRAPH_STEP)
+		cells.append((min(GRAPH_ROWS - 1, max(0, row)), GRAPH_SUBSTITUTE if s in stale else GRAPH_REAL))
+	if grid_data.get('emergency'):
+		print('*** dirt% below is MODELLED (grid data unavailable) ***')
+	start = now.replace(minute=(now.minute // SLOT_MINUTES) * SLOT_MINUTES, second=0, microsecond=0)
+	print('dirt%% graph from %s   %s real data   %s substitute%s' % (_day(start), GRAPH_REAL, GRAPH_SUBSTITUTE,
+	      '   = wallbox (dirt path)' if wallbox_slots is not None else ''))
+	for row in range(GRAPH_ROWS - 1, -1, -1):
+		line = ''.join(c[1] if c is not None and c[0] == row else ' ' for c in cells)
+		print(('%3d %s' % (row * GRAPH_STEP, line)).rstrip())
+	axis = ''.join('=' if wallbox_slots and s in wallbox_slots else '+' if s % SLOTS_PER_HOUR == 0 else '-' for s in slots)
+	labels = [' '] * (SLOTS_PER_DAY + 2)
+	for k, s in enumerate(slots):
+		if s % SLOTS_PER_HOUR == 0:
+			for i, ch in enumerate(str(s // SLOTS_PER_HOUR)):
+				labels[k + i] = ch
+	print('    ' + axis)
+	print('    ' + ''.join(labels).rstrip())
+
+
 def _hourly_debug_table(now, pv_curve, radiation, expected_pv, basic_load, grid_data, plan=None, dirt_written=None, radiation_stale=None):
 	"""Print one aligned table (-v; 24 rows, chronological from the current hour,
 	wrapping past midnight) combining the PV reference curve, the
@@ -2242,6 +2303,8 @@ def main():
 	if verbose:
 		plan_by_slot = {s: alloc[k] for k, s in enumerate(slots)} if alloc is not None else None
 		_hourly_debug_table(now, pv_curve, radiation, expected_pv, basic_load, grid_data, plan_by_slot, dirt_written, radiation_stale)
+	if graph:
+		_dirt_graph(now, grid_data, _wallbox_dirt_slots(grid_data) if conf.get('wallbox_enabled', False) else None)
 
 	# ── wallbox, decided BEFORE the timer line is written ────────────────────
 	# Its result feeds the discharge mode: while the wallbox runs, the battery

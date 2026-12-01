@@ -274,6 +274,7 @@ Once per calendar day `write_daily_pv_forecast` writes next to `dirt_shift.py` (
 | none | errors and warnings only, including a failed wallbox switch |
 | `-v` | data sources, battery content, hourly table, plan and mode, timer lines written |
 | `-w` | wallbox: the three conditions, the decision, messages about the Tasmota device; alone or together with `-v` |
+| `-g` | graph of the grid dirtiness over the window (see below); alone or together with the others |
 | `-debug` | additionally the raw data (see below); includes `-v` and `-w` |
 
 A configured `logfile` enables `-v`, with `wallbox_enabled` also `-w`.
@@ -331,6 +332,8 @@ The minimum gap (`precharge_round_trip_gap`) and the ceiling: only a quarter hou
 **Timer lines:** `timer: …` for every line written, two when limiting (current quarter hour and the release 30 minutes later).
 
 **Wallbox (`-w`):** four lines `wallbox: dirt_ok …`, `energy_ok …`, `voltage_ok …`, `should_on … action: …` (example in the installation guide), plus messages such as `tasmota status query failed` or `voltage path skipped`.
+
+**Graph (`-g`):** `dirt%` per quarter hour of the window as a text graph, one column per quarter hour starting with the current one (96 columns). The y axis always has 20 rows on a fixed scale in steps of 5 from 0 to 95, so the level can be read at a glance and compared from run to run. A value sits in the row of its 5-point band (47 in the 45 row); values below 0 sit in the bottom row, 95 and above in the top row. `■` (filled square) marks real grid data (Energy-Charts or converted SMARD), `□` (empty square) a substitute value. The axis carries a `+` at every full hour with the hour below it. With `wallbox_enabled`, an `=` on the axis marks every quarter hour in which the wallbox's cleanliness path would switch on, judged from this run and over real data only; the energy and voltage paths depend on the battery and PV at that moment and do not appear, nor does the minimum duration `wallbox_min_slots`. A configured `logfile` does not enable `-g`.
 
 **Raw data (`-debug`):** one line `begin … end … rows` per day of the queries, `basic_load by hour`, `PV curve by hour`, on the hourly refresh `Energy-Charts ratio by quarter hour (today)` and `SMARD ratio by hour (date)` or `SMARD: today and tomorrow already cached, not fetched`, the line `grid cache: …` (what the cache of both sources holds for today and tomorrow, Energy-Charts in quarter hours, SMARD in hours, and the `rest` SMARD would be converted with, with the quarter hour it comes from — see "Conversion" in the CO₂ intensity profile section; it is only used where SMARD fills in), `dirtiness: this slot already written …`, and before the timer lines the timer file's path (`timer file: …`).
 
@@ -396,6 +399,7 @@ The help texts for every key are the `*_help` entries in `dirt_shift.conf`.
 
 - `-v` — verbose output with hourly table and timer lines
 - `-w` — wallbox output
+- `-g` — graph of the grid dirtiness
 - `-debug` — additionally the raw data (includes `-v` and `-w`)
 - `-avgnew` — fetch all caches fresh
 - `-html` — HTML header/footer around the output
