@@ -88,7 +88,14 @@ def combine_charger_data():
 	# mppt_data is already a reference to cd.mppt_data
 
 def close_values(a,b,tol):			# check if values a and b are within tolerance
-	if a > b * (1 - 0.01*tol) and a < b *(1 + 0.01*tol): return(1)
+	# tol is a PERCENTAGE of b, so the bounds below collapse to 0 at b == 0 and
+	# swap places for negative b. Both cases occur in the only caller, check_saw:
+	# a fresh send history is all zeros, and power_demand is still unclamped there,
+	# so it is negative while exporting. Without the two guards, equal values would
+	# count as NOT close and read as a saw tooth.
+	if a == b: return(1)									# identical values are always close
+	lo, hi = sorted((b * (1 - 0.01*tol), b * (1 + 0.01*tol)))	# ordered, so negative b works too
+	if lo < a < hi: return(1)
 	return(0)
 
 
