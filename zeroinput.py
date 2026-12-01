@@ -87,16 +87,11 @@ def combine_charger_data():
 	cd.combine_charger_data(conf, verbose)
 	# mppt_data is already a reference to cd.mppt_data
 
-def close_values(a,b,tol):			# check if values a and b are within tolerance
-	# tol is a PERCENTAGE of b, so the bounds below collapse to 0 at b == 0 and
-	# swap places for negative b. Both cases occur in the only caller, check_saw:
-	# a fresh send history is all zeros, and power_demand is still unclamped there,
-	# so it is negative while exporting. Without the two guards, equal values would
-	# count as NOT close and read as a saw tooth.
-	if a == b: return(1)									# identical values are always close
-	lo, hi = sorted((b * (1 - 0.01*tol), b * (1 + 0.01*tol)))	# ordered, so negative b works too
-	if lo < a < hi: return(1)
-	return(0)
+def close_values(a, b, tol):		# check if a is within tol percent of b. Symmetric, and equal values are always
+									# close - which a form relative to b alone cannot see at b == 0. Both cases reach
+									# the only caller, check_saw: a fresh send history is all zeros, and power_demand
+									# is still unclamped there, so it is negative while exporting.
+	return 1 if abs(a - b) <= abs(b) * 0.01 * tol else 0
 
 
 def avg(inlist):					# return the average of a list variable

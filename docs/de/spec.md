@@ -122,7 +122,7 @@ Die verfügbare PV-Leistung wird aus einem gleitenden Mittelwert der jüngsten M
 
 Schwingungen in der Sendehistorie (wechselnde hohe/niedrige Anforderungen) werden durch Vergleich aufeinanderfolgender Paare erkannt. Bei bestätigtem Sägezahnverhalten ersetzt der Durchschnitt der letzten vier Werte die aktuelle Anforderung.
 
-Der Vergleich arbeitet mit einer prozentualen Toleranz, und gleiche Werte gelten immer als nahe — auch zwei Nullen und zwei gleiche negative. Das ist für den Anlauf wesentlich: eine frische Sendehistorie besteht aus Nullen, und die Anforderung ist an dieser Stelle noch nicht nach unten begrenzt, bei Einspeisung also negativ. Zählten gleiche Werte als Schwingung, ersetzte der Durchschnitt die Anforderung in jedem Zyklus durch einen Bruchteil ihrer selbst; liegt der unter der kleinsten lieferbaren Leistung, wird er zu 0 und die Historie fällt in den Ausgangszustand zurück, aus dem die Regelung dann nicht mehr herauskommt.
+Der Vergleich arbeitet mit einer prozentualen Toleranz, ist symmetrisch, und gleiche Werte gelten immer als nahe — auch zwei Nullen und zwei gleiche negative. Das ist für den Anlauf wesentlich: eine frische Sendehistorie besteht aus Nullen, und die Anforderung ist an dieser Stelle noch nicht nach unten begrenzt, bei Einspeisung also negativ. Zählten gleiche Werte als Schwingung, ersetzte der Durchschnitt die Anforderung in jedem Zyklus durch einen Bruchteil ihrer selbst; liegt der unter der kleinsten lieferbaren Leistung, wird er zu 0 und die Historie fällt in den Ausgangszustand zurück, aus dem die Regelung dann nicht mehr herauskommt.
 
 ---
 

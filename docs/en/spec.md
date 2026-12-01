@@ -122,7 +122,7 @@ Available PV power is estimated from a rolling average of recent MPPT output, mi
 
 Oscillation in the send history (alternating high/low demand) is detected by comparing consecutive pairs. When saw-tooth behaviour is confirmed, the average of the last four values replaces the current demand.
 
-The comparison uses a percentage tolerance, and equal values always count as close — including two zeros and two equal negative values. That matters for start-up: a fresh send history is all zeros, and the demand is not yet clamped at the lower end there, so it is negative while exporting. If equal values counted as oscillation, the average would replace the demand by a fraction of itself on every cycle; once that fraction is below the smallest deliverable power it becomes 0 and the history falls back to its initial state, which the control loop cannot leave again.
+The comparison uses a percentage tolerance, is symmetric, and equal values always count as close — including two zeros and two equal negative values. That matters for start-up: a fresh send history is all zeros, and the demand is not yet clamped at the lower end there, so it is negative while exporting. If equal values counted as oscillation, the average would replace the demand by a fraction of itself on every cycle; once that fraction is below the smallest deliverable power it becomes 0 and the history falls back to its initial state, which the control loop cannot leave again.
 
 ---
 

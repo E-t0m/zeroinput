@@ -52,6 +52,12 @@ check(close_values(100, 103, 3) == 1,		'close_values: 100 against 103 is close')
 check(close_values(100, 200, 3) == 0,		'close_values: 100 against 200 is not close')
 check(close_values(63, 0, 3) == 0,			'close_values: 63 against 0 is not close')
 
+# the comparison is symmetric: whether two consecutive demands count as close
+# must not depend on which of them is passed first
+check(close_values(103, 100, 3) == close_values(100, 103, 3),	'close_values: symmetric at the 3 % bound')
+check(close_values(-206, -200, 3) == close_values(-200, -206, 3),	'close_values: symmetric for negative values')
+check(close_values(103, 100, 3) == 1,		'close_values: exactly 3 % apart is close')
+
 
 # ── check_saw ─────────────────────────────────────────────────────────────────
 # A fresh history with one steady new value is NOT an oscillation. This is the
