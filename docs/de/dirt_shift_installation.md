@@ -124,13 +124,15 @@ now: dirt% 15   demand 120 Wh   planned 0 Wh   =>  mode: STOP
 `-w` zeigt die Wallbox-Steuerung: vier Zeilen, die jeweils mit ihrem Ergebnis beginnen — die drei Pfade einzeln und darunter deren ODER-Verknüpfung mit der tatsächlichen Aktion:
 
 ```
-wallbox: dirt_ok    True    dirt% 15 (<50)   rank 22% (<30)
+wallbox: dirt_ok    True    dirt% 15 <= 50   rank 22% <= cleanest 30%
 wallbox: energy_ok  False   spare without PV 0 - headroom 1000 = -1000 Wh (idle)
 wallbox: voltage_ok False   min 52.1 V over 15 min (>=54.0 V, idle), PV 840 W vs load 612 W
 wallbox: should_on  True    marker(before) True   action: none
 ```
 
 `idle` bzw. `engaged` am Ende der Energie- und der Spannungszeile zeigt, welche der beiden Hysterese-Schwellen des jeweiligen Pfads gerade gilt — beide fordern zum Einschalten mehr als zum Halten; `marker(before)` ist der Besitzer-Merker vor diesem Lauf. Die stündliche Übersichtstabelle unter `-v` zeigt PV-Referenzkurve, Strahlungsprognose, Klarhimmel-Index, erwartete PV, `basic_load`, Bilanz, Dreckigkeit der vier Viertelstunden und geplante Energie je Stunde; danach folgen die geschriebenen Timer-Zeilen. `-debug` zeigt zusätzlich die Rohdaten (Abfragen je Tag, Stundenwerte, Netzdaten-Listen, Pfad der Timer-Datei). Die Tabelle läuft **chronologisch ab der aktuellen Stunde** (erste Zeile) und über Mitternacht hinweg in den Folgetag. Sie ist also kein Kalendertag, sondern das rollierende 24-Stunden-Fenster, in dem alle Berechnungen vorwärts lesen — ab dem Sprung von `23` auf `0` sind die Zeilen Prognose für morgen. Mit `-avgnew` werden alle Caches (7-Tage-Mittel, PV-Kurve, Strahlungsprognose, Netzdaten) verworfen und neu abgefragt.
+
+Ein vollständiger Lauf mit Erläuterung jeder Zeile: [Konsolenausgabe](../en/dirt_shift_console_output.md) (englisch).
 
 Stimmen die Werte plausibel (Plan in den dreckigen Viertelstunden, Akkuinhalt im erwarteten Bereich), kann `disable_zeroinput_timer` wieder auf `false` gesetzt werden.
 
@@ -161,7 +163,7 @@ Bei jedem Lauf wird der frische Energieinhalt abgefragt und die `timer.txt` mit 
 - `-html` — HTML-Kopf/-Fuß um die Ausgabe (für die Einbindung in eine Weboberfläche)
 - `-debug` — zusätzlich die Rohdaten (schließt `-v` und `-w` ein)
 - `-avgnew` — erzwingt eine frische Abfrage aller Caches (7-Tage-Mittel, PV-Kurve, Strahlungsprognose, Netzdaten)
-- `-h` — Kurzhilfe mit Versionsnummer; mit `-v` nennt außerdem die erste Ausgabezeile die Version (`dirt_shift 2.2`)
+- `-h` — Kurzhilfe mit Versionsnummer; mit `-v` nennt außerdem die letzte Ausgabezeile die Version (`dirt_shift 2.2 done.`)
 
 ### Zusammenspiel mit zeroinput
 
@@ -211,7 +213,7 @@ Ist nicht einmal die `zeroinput.conf` lesbar (Timer-Pfad unbekannt), bleibt nur 
 
 **Notmodus-Meldung „grid data unavailable (Energy-Charts, SMARD) — MODELLED emergency data".** Beide Quellen schlagen fehl und kein Cache deckt das Fenster ab; `dirt_shift` arbeitet ersatzweise mit einer aus dem Wetter modellierten Dreckigkeit. Das ist eine begründete Schätzung, keine echten Netzdaten — die Nachtwerte sollten nicht überbewertet werden. Sobald eine Quelle wieder liefert, greift automatisch der Normalbetrieb. Bricht `dirt_shift` ganz mit „grid data unavailable" ab, ist zusätzlich das Wetter nicht abrufbar; dann läuft zeroinput über den „Alles-erlaubt"-Timer uneingeschränkt weiter. Netzwerkverbindung sowie Erreichbarkeit von Energy-Charts, SMARD und Open-Meteo prüfen.
 
-**Akku entlädt nicht, wann erwartet.** Mit `-v` zeigt die stündliche Übersichtstabelle je Stunde die `dirt%`-Werte der vier Viertelstunden und in der Spalte `plan` die zugeteilte Energie. Der Plan wird bei jedem Lauf über die 24 Stunden ab der laufenden Viertelstunde neu berechnet, nicht über den Kalendertag; eine Viertelstunde kann deshalb im Lauf des Tages Energie bekommen oder verlieren, ohne dass sich die Netzdaten geändert haben — das Fenster wandert weiter, und neue Daten für morgen kommen hinzu. `STOP` in einer Viertelstunde mit Bedarf heißt: Der Akku reicht nicht für alles, und dreckigere Viertelstunden kommen noch (`plan ... down to dirt% X` in der `-v`-Ausgabe nennt, bis wohin er reicht). Wird dagegen schon vormittags frei entladen, erwartet die Simulation einen PV-Überschuss, der den Akku ohnehin füllt; was sonst abgeregelt würde, wird vorher ausgegeben. Weicht das deutlich von der Erwartung ab, liegt es meist an einer unpassenden `basic_load`-Formel (Schritt 3), einer zu groß oder zu klein angegebenen `battery_capacity_wh` oder einer Strahlungsprognose, die nicht zum tatsächlichen Wetter passt (`-debug`-Tabelle, Spalte `clr%`). `-avgnew` erzwingt eine sofortige Neuabfrage aller Daten.
+**Akku entlädt nicht, wann erwartet.** Mit `-v` zeigt die stündliche Übersichtstabelle je Stunde die `dirt%`-Werte der vier Viertelstunden und in der Spalte `plan` die zugeteilte Energie. Der Plan wird bei jedem Lauf über die 24 Stunden ab der laufenden Viertelstunde neu berechnet, nicht über den Kalendertag; eine Viertelstunde kann deshalb im Lauf des Tages Energie bekommen oder verlieren, ohne dass sich die Netzdaten geändert haben — das Fenster wandert weiter, und neue Daten für morgen kommen hinzu. `STOP` in einer Viertelstunde mit Bedarf heißt: Der Akku reicht nicht für alles, und dreckigere Viertelstunden kommen noch (`plan ... down to dirt% X` in der `-v`-Ausgabe nennt, bis wohin er reicht). Wird dagegen schon vormittags frei entladen, erwartet die Simulation einen PV-Überschuss, der den Akku ohnehin füllt; was sonst abgeregelt würde, wird vorher ausgegeben. Weicht das deutlich von der Erwartung ab, liegt es meist an einer unpassenden `basic_load`-Formel (Schritt 3), einer zu groß oder zu klein angegebenen `battery_capacity_wh` oder einer Strahlungsprognose, die nicht zum tatsächlichen Wetter passt (`-v`-Tabelle, Spalte `clr%`). `-avgnew` erzwingt eine sofortige Neuabfrage aller Daten.
 
 **Wallbox schaltet nicht wie erwartet.** Ein Handlauf mit `-w` zeigt die drei Pfade einzeln (`dirt_ok`, `energy_ok`, `voltage_ok`); eingeschaltet wird, sobald **einer** davon `True` ist, abgeschaltet erst, wenn **alle drei** `False` sind und die Mindestdauer `wallbox_min_slots` abgelaufen ist (`action: held on, minimum 2 slots (1 left)`). Häufige Ursachen: `dirt_ok` bleibt `False`, obwohl `dirt%` niedrig aussieht — maßgeblich ist nicht der Absolutwert allein, sondern der **Rang** im Fenster (`rank`): Auch eine für sich saubere Viertelstunde fällt durch, wenn andere Viertelstunden des Fensters noch sauberer sind; gezählt werden nur Viertelstunden mit echten Daten, keine Ersatzwerte. Oder `action: none` trotz passendem `should_on` — dann steht das Relais bereits im gewünschten Zustand. Wird gar nicht abgeschaltet, obwohl alle drei Pfade `False` sind, ist `marker(before)` `False`: `dirt_shift` schaltet grundsätzlich nur ab, was es selbst eingeschaltet hat.
 

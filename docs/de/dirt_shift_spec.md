@@ -278,7 +278,7 @@ Einmal pro Kalendertag schreibt `write_daily_pv_forecast` neben `dirt_shift.py` 
 
 Ein gesetztes `logfile` schaltet `-v` ein, mit `wallbox_enabled` auch `-w`.
 
-Die erste Zeile unter `-v` nennt die Version (`dirt_shift 2.2`). Daten erscheinen in der Ausgabe als `today`, `tomorrow` oder `yesterday`, bezogen auf den Tag des Laufs, sonst als `JJJJ-MM-TT` (`_day`); numerisch bleiben nur die Timer-Zeilen, die Zeitstempel des Laufs selbst und die Rohdaten unter `-debug`.
+Die letzte Zeile unter `-v` nennt die Version (`dirt_shift 2.2 done.` mit Uhrzeit). Daten erscheinen in der Ausgabe als `today`, `tomorrow` oder `yesterday`, bezogen auf den Tag des Laufs, sonst als `JJJJ-MM-TT` (`_day`); numerisch bleiben nur die Timer-Zeilen, die Zeitstempel des Laufs selbst und die Rohdaten unter `-debug`.
 
 **Abfrage-Zeilen** — bei Neuberechnung des Verbrauchsmittels (stündlich) und der PV-Kurve (einmal täglich ab 4 Uhr) je eine Zeile, sonst `using cached averages from …` bzw. `using cached PV curve from …`:
 

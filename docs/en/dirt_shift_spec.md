@@ -278,7 +278,7 @@ Once per calendar day `write_daily_pv_forecast` writes next to `dirt_shift.py` (
 
 A configured `logfile` enables `-v`, with `wallbox_enabled` also `-w`.
 
-The first line under `-v` names the version (`dirt_shift 2.2`). Dates appear in the output as `today`, `tomorrow` or `yesterday`, relative to the day of the run, otherwise as `YYYY-MM-DD` (`_day`); only the timer lines, the run's own timestamps and the raw data under `-debug` stay numeric.
+The last line under `-v` names the version (`dirt_shift 2.2 done.` with the time). Dates appear in the output as `today`, `tomorrow` or `yesterday`, relative to the day of the run, otherwise as `YYYY-MM-DD` (`_day`); only the timer lines, the run's own timestamps and the raw data under `-debug` stay numeric.
 
 **Query lines** — when the consumption mean (hourly) and the PV curve (once a day from 04:00) are recomputed, one line each, otherwise `using cached averages from …` or `using cached PV curve from …`:
 

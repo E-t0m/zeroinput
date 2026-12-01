@@ -5,7 +5,6 @@ A winter day: the battery is nearly empty, so its energy goes only into the two 
 
 ```
 === 2026-11-30 11:32:09 ===
-dirt_shift 2.2
 using cached averages from today 11:00
 using cached PV curve from today 04:00
 using cached radiation forecast from today 11:00, data until tomorrow 23:00
@@ -42,7 +41,7 @@ hr  PV_curve  rad_Wm2  clr%   exp_PV basic_ld  balance  dirt% by quarter       p
                             -------- -------- --------                       ------
                                 4247    33107   -28860  Ø 66                    491
 
-wallbox: dirt_ok    False   dirt% 65 (<46)   rank 54% (<26)
+wallbox: dirt_ok    False   dirt% 65 > 46   rank 54% > cleanest 26%
 wallbox: energy_ok  False   spare without PV 0 - headroom 1075 = -1075 Wh (idle)
 wallbox: voltage_ok False   min 50.2 V over 15 min (>=54.0 V, idle), PV 128 W vs load 1873 W
 wallbox: should_on  False   marker(before) False   action: none
@@ -51,7 +50,7 @@ now: dirt% 65   demand 436 Wh   planned 0 Wh   =>  mode: STOP
 precharge: gap 10.8 points, pvpt at dirt% <= 60 (dirtiest unserved: 70 today 16:15)
 timer: 2026-11-30 11:30:00 000 100 000
 timer: 2026-11-30 12:00:00 100 100 -1
-dirt_shift done. 2026-11-30 11:32:13
+dirt_shift 2.2 done. 2026-11-30 11:32:13
 ```
 
 The lines are explained in the [specification](dirt_shift_spec.md), section "Output: -v, -w and -debug".

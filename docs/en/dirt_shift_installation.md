@@ -124,13 +124,15 @@ now: dirt% 15   demand 120 Wh   planned 0 Wh   =>  mode: STOP
 `-w` shows the wallbox control: four lines, each starting with its own verdict — the three paths individually, and below them their OR together with the actual action:
 
 ```
-wallbox: dirt_ok    True    dirt% 15 (<50)   rank 22% (<30)
+wallbox: dirt_ok    True    dirt% 15 <= 50   rank 22% <= cleanest 30%
 wallbox: energy_ok  False   spare without PV 0 - headroom 1000 = -1000 Wh (idle)
 wallbox: voltage_ok False   min 52.1 V over 15 min (>=54.0 V, idle), PV 840 W vs load 612 W
 wallbox: should_on  True    marker(before) True   action: none
 ```
 
 `idle` or `engaged` at the end of the energy and voltage lines shows which of that path's two hysteresis thresholds currently applies — both demand more to switch on than to hold; `marker(before)` is the owner marker as it stood before this run. The hourly overview table under `-v` shows PV reference curve, radiation forecast, clear-sky index, expected PV, `basic_load`, balance, dirtiness of the four quarter hours and planned energy per hour; it is followed by the timer lines written. `-debug` additionally shows the raw data (queries per day, hourly values, grid data lists, the timer file's path). The table runs **chronologically from the current hour** (first row) and across midnight into the next day. It is therefore not a calendar day but the rolling 24-hour window every calculation reads forward through — from the wrap of `23` to `0` onward, the rows are tomorrow's forecast. `-avgnew` discards every cache (7-day average, PV curve, radiation forecast, grid data) and refetches all of them.
+
+A complete run with an explanation of every line: [Console output](dirt_shift_console_output.md).
 
 If the values look plausible (plan in the dirty quarter hours, battery content in the expected range), `disable_zeroinput_timer` can be set back to `false`.
 
@@ -161,7 +163,7 @@ On each run the fresh energy content is fetched and `timer.txt` is rewritten wit
 - `-html` — HTML header/footer around the output (for embedding in a web UI)
 - `-debug` — additionally the raw data (includes `-v` and `-w`)
 - `-avgnew` — forces a fresh fetch of every cache (7-day average, PV curve, radiation forecast, grid data)
-- `-h` — short help with the version number; with `-v` the first output line also gives the version (`dirt_shift 2.2`)
+- `-h` — short help with the version number; with `-v` the last output line also gives the version (`dirt_shift 2.2 done.`)
 
 ### Interplay with zeroinput
 
@@ -211,7 +213,7 @@ If not even `zeroinput.conf` is readable (timer path unknown), only the abort wi
 
 **"grid data unavailable (Energy-Charts, SMARD) — MODELLED emergency data" message.** Both sources fail and no cache covers the window; `dirt_shift` falls back to a dirtiness modelled from the weather. That is a reasoned estimate, not real grid data — the night values in particular should not be over-trusted. Once a source returns, normal operation resumes automatically. If `dirt_shift` aborts outright with "grid data unavailable", the weather cannot be fetched either; zeroinput then keeps running unrestricted on the all-allowed timer. Check the network connection and whether Energy-Charts, SMARD and Open-Meteo are reachable.
 
-**The battery does not discharge when expected.** With `-v`, the hourly overview table shows the `dirt%` values of the four quarter hours of every hour and, in the `plan` column, the energy allotted. The plan is recomputed on every run over the 24 hours from the current quarter hour, not over the calendar day; a quarter hour can therefore gain or lose energy over the day without the grid data changing — the window moves on, and new data for tomorrow arrives. `STOP` in a quarter hour with demand means: the battery does not suffice for everything, and dirtier quarter hours are still to come (`plan ... down to dirt% X` in the `-v` output names how far it reaches). If instead the battery discharges freely already in the morning, the simulation expects a PV surplus that fills the battery anyway; what would otherwise be curtailed is spent before it. If this clearly deviates from expectations, the cause is usually an unsuitable `basic_load` formula (step 3), a `battery_capacity_wh` set too large or too small, or a radiation forecast that does not match the actual weather (`-debug` table, column `clr%`). `-avgnew` forces an immediate refetch of all data.
+**The battery does not discharge when expected.** With `-v`, the hourly overview table shows the `dirt%` values of the four quarter hours of every hour and, in the `plan` column, the energy allotted. The plan is recomputed on every run over the 24 hours from the current quarter hour, not over the calendar day; a quarter hour can therefore gain or lose energy over the day without the grid data changing — the window moves on, and new data for tomorrow arrives. `STOP` in a quarter hour with demand means: the battery does not suffice for everything, and dirtier quarter hours are still to come (`plan ... down to dirt% X` in the `-v` output names how far it reaches). If instead the battery discharges freely already in the morning, the simulation expects a PV surplus that fills the battery anyway; what would otherwise be curtailed is spent before it. If this clearly deviates from expectations, the cause is usually an unsuitable `basic_load` formula (step 3), a `battery_capacity_wh` set too large or too small, or a radiation forecast that does not match the actual weather (`-v` table, column `clr%`). `-avgnew` forces an immediate refetch of all data.
 
 **The wallbox does not switch as expected.** A manual run with `-w` shows the three paths individually (`dirt_ok`, `energy_ok`, `voltage_ok`); it switches on as soon as **one** of them is `True`, and only switches off once **all three** are `False` and the minimum duration `wallbox_min_slots` has passed (`action: held on, minimum 2 slots (1 left)`). Common causes: `dirt_ok` stays `False` even though `dirt%` looks low — what counts is not the absolute value alone but the **rank** within the window (`rank`): a quarter hour that is clean in itself still fails if other quarter hours of the window are cleaner still; only quarter hours with real data count, no substitute values. Or `action: none` despite a matching `should_on` — then the relay is already in the desired state. If it never switches off even with all three paths `False`, `marker(before)` is `False`: `dirt_shift` only ever switches off what it switched on itself.
 

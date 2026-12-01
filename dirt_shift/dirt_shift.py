@@ -64,7 +64,7 @@ from requests import get, post
 from sys import argv as sys_argv
 import sys
 
-VERSION = '2.2'	# shown by -h and as the first -v line, so every log records which release ran; the specs and guides carry the same number
+VERSION = '2.2'	# shown by -h and in the last -v line, so every log records which release ran; the specs and guides carry the same number
 
 if '-h' in sys_argv or '--help' in sys_argv:
 	print('dirt_shift %s' % VERSION)
@@ -2164,7 +2164,6 @@ def _hourly_debug_table(now, pv_curve, radiation, expected_pv, basic_load, grid_
 
 
 def main():
-	if verbose: print('dirt_shift %s' % VERSION)	# first verbose line; deliberately not 'dirt_shift <timestamp>', which webconfig's log view treats as a run separator
 	vz = read_average()
 	basic_load = vz['basic_load']
 	now = datetime.now()
@@ -2305,10 +2304,17 @@ def main():
 			rank_pct = _dirt_rank_pct(dirt_now, all_dirt)
 			# each path reports its own verdict first, then the values it was reached from,
 			# so the three lines read the same way and should_on below is just their OR
-			print('wallbox: dirt_ok    %-5s   dirt%% %s (<%g)   rank %s%% (<%g)' % (
+			# each value with the comparison that holds now: '>' marks the condition that keeps dirt_ok False
+			def _cmp(v, limit, unit=''):
+				if v is None: return '-'
+				for digits in (0, 1, 2):	# as many decimals as it takes to never print '46 > 46'
+					shown = '%.*f' % (digits, v)
+					if v <= limit or float(shown) > limit: break
+				return '%s%s %s %s%g%s' % (shown, unit, '<=' if v <= limit else '>', 'cleanest ' if unit else '', limit, unit)
+			print('wallbox: dirt_ok    %-5s   dirt%% %s   rank %s' % (
 				wallbox_should_be_on(dirt_now, all_dirt),
-				('%.0f' % dirt_now) if dirt_now is not None else '-', conf['wallbox_absolute_max'],
-				('%.0f' % rank_pct) if rank_pct is not None else '-', conf['wallbox_cleanest_pct']))
+				_cmp(dirt_now, conf['wallbox_absolute_max']),
+				_cmp(rank_pct, conf['wallbox_cleanest_pct'], '%')))
 			if energy_available:
 				_headroom = margin if e_engaged else WALLBOX_ENERGY_ON_FACTOR * margin
 				print('wallbox: energy_ok  %-5s   spare without PV %.0f - headroom %.0f = %.0f Wh (%s)' % (
@@ -2375,7 +2381,7 @@ def main():
 			      'timer.txt was written but zeroinput will not act on it')
 
 	if verbose:
-		print('dirt_shift done.', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
+		print('dirt_shift %s done.' % VERSION, datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
 		if html: print('\n</pre></body></html>')
 	return 0
 

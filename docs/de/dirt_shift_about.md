@@ -20,8 +20,8 @@ Bei jedem Lauf werden zusammengeführt: der **Hausverbrauch** (7-Tage-Mittel aus
 [volkszaehler.org](https://volkszaehler.org/)), der aktuelle **Akkuinhalt** (aus Lade-/Entladeenergie seit dem letzten
 anhaltenden Leerzustand rekonstruiert, gegen kurze Spannungsausreißer und Sensorfehler
 abgesichert), die **PV-Prognose** (empirische Anlagenkurve, skaliert mit der
-Strahlungsvorhersage von Open-Meteo) und die **Netz-CO₂-Intensität** (Anteil der Erneuerbaren
-an der Last aus der Stromampel von Energy-Charts, daneben ständig die Day-Ahead-Prognose von SMARD).
+Strahlungsvorhersage von [Open-Meteo](https://open-meteo.com/)) und die **Netz-CO₂-Intensität** (Anteil der Erneuerbaren
+an der Last aus der [Stromampel von Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE, CC BY 4.0), daneben ständig die Day-Ahead-Prognose von [SMARD](https://www.smard.de/) (Bundesnetzagentur)).
 Fehlende Daten werden mehrstufig abgefedert: Fällt die Stromampel aus, gelten ihre
 zwischengespeicherten Werte weiter, danach füllt SMARD auf, umgerechnet auf die Skala der
 Stromampel, so dass kein Sprung entsteht; fehlt bei SMARD die Verbrauchsprognose, dient das
@@ -37,8 +37,8 @@ nicht liefert) und einer zu niedrig eingestellten Umwandlungseffizienz untersche
 ## Netzdreckigkeit je Viertelstunde
 
 Aus dem Verhältnis erneuerbare Erzeugung zu Last entsteht je Viertelstunde ein Dreckigkeitswert,
-über ein rollierendes 24-Stunden-Fenster ab der laufenden Viertelstunde. Die Stromampel liefert
-Viertelstundenwerte, SMARD Stundenwerte, die für ihre vier Viertelstunden gelten.
+über ein rollierendes 24-Stunden-Fenster ab der laufenden Viertelstunde. Die Stromampel von
+Energy-Charts liefert Viertelstundenwerte, SMARD Stundenwerte, die für ihre vier Viertelstunden gelten.
 
 ## Entladeplan
 

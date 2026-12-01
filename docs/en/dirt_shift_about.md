@@ -20,9 +20,10 @@ optional wallbox.
 Every run brings together: the **house load** (7-day average from [volkszaehler.org](https://volkszaehler.org/)), the current
 **battery content** (reconstructed from charge/discharge energy since the last sustained empty
 state, hardened against brief voltage outliers and sensor faults), the **PV forecast**
-(empirical system curve, scaled by Open-Meteo's radiation forecast), and the **grid CO₂
-intensity** (the renewable share of load from the Energy-Charts power signal, with SMARD's
-day-ahead forecast always kept alongside). Missing data is cushioned in stages: if the power
+(empirical system curve, scaled by the radiation forecast of [Open-Meteo](https://open-meteo.com/)), and the **grid CO₂
+intensity** (the renewable share of load from the [Energy-Charts power signal](https://www.energy-charts.info/)
+(Fraunhofer ISE, CC BY 4.0), with the day-ahead forecast of [SMARD](https://www.smard.de/)
+(Bundesnetzagentur) always kept alongside). Missing data is cushioned in stages: if the power
 signal fails, its cached values keep counting, then SMARD fills in, converted to the power
 signal's scale so there is no jump; if SMARD's load forecast is missing, the most recent
 available day's profile substitutes for it. If no source covers the window, an
@@ -37,8 +38,8 @@ from a conversion efficiency set too low.
 ## Grid dirtiness per quarter hour
 
 Each quarter hour's ratio of renewable generation to load yields a dirtiness value, over a
-rolling 24-hour window starting at the current quarter hour. The power signal delivers
-quarter-hour values, SMARD hourly values that apply to their four quarter hours.
+rolling 24-hour window starting at the current quarter hour. The Energy-Charts power signal
+delivers quarter-hour values, SMARD hourly values that apply to their four quarter hours.
 
 ## Discharge plan
 
