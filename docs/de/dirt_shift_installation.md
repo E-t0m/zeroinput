@@ -160,7 +160,7 @@ Bei jedem Lauf wird der frische Energieinhalt abgefragt und die `timer.txt` mit 
 
 - `-v` — ausführliche Konsolenausgabe mit stündlicher Übersichtstabelle und Timer-Zeilen
 - `-w` — Ausgabe zur Wallbox (allein oder zusammen mit `-v`)
-- `-g` — Grafik der Netzdreckigkeit über die 96 Viertelstunden des Fensters, `■` echte Daten, `□` Ersatzwerte, `=` auf der Achse Wallbox-Zeiten
+- `-g` — Grafik der Netzdreckigkeit über die 96 Viertelstunden des Fensters, `▁▄■▀▔` echte Daten mit 1,25 Punkten Auflösung, `□` Ersatzwerte je 5er-Zeile, `=` auf der Achse Wallbox-Zeiten
 - `-html` — HTML-Kopf/-Fuß um die Ausgabe (für die Einbindung in eine Weboberfläche)
 - `-debug` — zusätzlich die Rohdaten (schließt `-v` und `-w` ein)
 - `-avgnew` — erzwingt eine frische Abfrage aller Caches (7-Tage-Mittel, PV-Kurve, Strahlungsprognose, Netzdaten)

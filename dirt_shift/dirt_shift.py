@@ -2045,8 +2045,12 @@ def precharge_divert(dirt, stale, demand, alloc, soc, divertable, content, capac
 
 GRAPH_ROWS = 20		# fixed dirt% scale of the -g graph: 20 rows of 5 points, 0..95
 GRAPH_STEP = 5
-GRAPH_REAL = '■'		# filled square: real grid data
-GRAPH_SUBSTITUTE = '□'	# empty square: substitute value
+GRAPH_LEVELS = 4		# heights per row: the lower row edge, 1/4, 1/2, 3/4 (1.25 points each)
+# real grid data per height, index 0 = the lower edge of the row, drawn
+# together with the edge mark ([4]) at the top of the row below, so the pair
+# reads as one line on the row boundary
+GRAPH_REAL = ('▁', '▄', '■', '▀', '▔')
+GRAPH_SUBSTITUTE = '□'	# empty square: substitute value, one per 5-point row
 
 def _wallbox_dirt_slots(grid_data):
 	"""The quarter hours of the window in which the wallbox's dirt path would
@@ -2064,12 +2068,19 @@ def _dirt_graph(now, grid_data, wallbox_slots=None):
 	"""Print dirt% over the rolling window as a text graph (-g): one column
 	per quarter hour, starting with the current one (96 columns), and always
 	GRAPH_ROWS rows on a fixed scale of GRAPH_STEP points, 0 at the bottom,
-	so the level can be read at a glance and compared from run to run. A
-	value lands in the row of its 5-point band (47 in the 45 row); below 0 in
-	the bottom row, 95 and above in the top row. GRAPH_REAL (a filled square) marks real grid data
-	(Energy-Charts, or SMARD converted), GRAPH_SUBSTITUTE (an empty square) a substitute value (today's
-	standing in for a tomorrow not yet published, grid_data['stale']); a
-	slot without any value stays empty. The axis carries a '+' at every full
+	so the level can be read at a glance and compared from run to run. Each
+	row holds GRAPH_LEVELS evenly spaced heights, 1.25 points apart; a value
+	is drawn at the nearest one. In the 80 row: around 80 on the lower row
+	edge (79.375 <= d < 80.625), drawn as the edge mark [0] in this row plus
+	[4] at the top of the 75 row, so the pair reads as one line on the
+	boundary; around 81.25 as [1], 82.5 as [2], 83.75 as [3]. Below 0 lands
+	on the lower edge of the bottom row, 100 and above on the upper edge of
+	the top row. This applies to real grid data (Energy-Charts, or SMARD
+	converted), drawn with GRAPH_REAL. A substitute value (today's standing
+	in for a tomorrow not yet published, grid_data['stale']) is only a rough
+	copy, so it gets no finer resolution: GRAPH_SUBSTITUTE (an empty square)
+	in the row of its 5-point band (84 in the 80 row), below 0 in the bottom
+	row, 95 and above in the top row. A slot without any value stays empty. The axis carries a '+' at every full
 	hour with the hour below it; with wallbox_slots (see _wallbox_dirt_slots)
 	an '=' replaces the axis character in each quarter hour the wallbox's
 	dirt path would switch on."""
@@ -2077,21 +2088,32 @@ def _dirt_graph(now, grid_data, wallbox_slots=None):
 	stale = grid_data.get('stale', set())
 	now_slot = slot_of_day(now)
 	slots = [(now_slot + k) % SLOTS_PER_DAY for k in range(SLOTS_PER_DAY)]
-	cells = []
-	for s in slots:
+	grid = [[' '] * SLOTS_PER_DAY for _ in range(GRAPH_ROWS)]		# grid[row][column]
+	level_step = GRAPH_STEP / GRAPH_LEVELS
+	for col, s in enumerate(slots):
 		if ratio[s] is None:
-			cells.append(None)
 			continue
-		row = int((1.0 - ratio[s]) * 100 // GRAPH_STEP)
-		cells.append((min(GRAPH_ROWS - 1, max(0, row)), GRAPH_SUBSTITUTE if s in stale else GRAPH_REAL))
+		d = round((1.0 - ratio[s]) * 100, 6)		# rounded: float noise must not move a value across a level
+		if s in stale:
+			grid[min(GRAPH_ROWS - 1, max(0, int(d // GRAPH_STEP)))][col] = GRAPH_SUBSTITUTE
+			continue
+		k = int(d / level_step + 0.5) if d > 0 else 0		# nearest height, counted from 0 at the bottom
+		k = min(GRAPH_LEVELS * GRAPH_ROWS, k)
+		row, pos = divmod(k, GRAPH_LEVELS)
+		if pos:
+			grid[row][col] = GRAPH_REAL[pos]
+		else:												# on a row boundary: the pair across it
+			if row < GRAPH_ROWS:
+				grid[row][col] = GRAPH_REAL[0]
+			if row > 0:
+				grid[row - 1][col] = GRAPH_REAL[GRAPH_LEVELS]
 	if grid_data.get('emergency'):
 		print('*** dirt% below is MODELLED (grid data unavailable) ***')
 	start = now.replace(minute=(now.minute // SLOT_MINUTES) * SLOT_MINUTES, second=0, microsecond=0)
-	print('dirt%% graph from %s   %s real data   %s substitute%s' % (_day(start), GRAPH_REAL, GRAPH_SUBSTITUTE,
+	print('dirt%% graph from %s   %s real data   %s substitute%s' % (_day(start), ''.join(GRAPH_REAL), GRAPH_SUBSTITUTE,
 	      '   = wallbox (dirt path)' if wallbox_slots is not None else ''))
 	for row in range(GRAPH_ROWS - 1, -1, -1):
-		line = ''.join(c[1] if c is not None and c[0] == row else ' ' for c in cells)
-		print(('%3d %s' % (row * GRAPH_STEP, line)).rstrip())
+		print(('%3d %s' % (row * GRAPH_STEP, ''.join(grid[row]))).rstrip())
 	axis = ''.join('=' if wallbox_slots and s in wallbox_slots else '+' if s % SLOTS_PER_HOUR == 0 else '-' for s in slots)
 	labels = [' '] * (SLOTS_PER_DAY + 2)
 	for k, s in enumerate(slots):

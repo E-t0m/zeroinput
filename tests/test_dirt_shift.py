@@ -55,7 +55,7 @@ CONSTS = ['SLOT_MINUTES', 'SLOT_HOURS', 'SLOTS_PER_HOUR', 'SLOTS_PER_DAY',
           'EMERGENCY_LOAD_PROFILE', 'EMERGENCY_WIND_WEIGHT',
           'EMERGENCY_SOLAR_WEIGHT', 'EMPTY_MIN_DURATION_S',
           'IMPLAUSIBLE_V_PER_CELL', 'NEG_CONTENT_WARN_FRACTION', 'GRID_MIN_HOURS',
-          'GRAPH_ROWS', 'GRAPH_STEP', 'GRAPH_REAL', 'GRAPH_SUBSTITUTE']
+          'GRAPH_ROWS', 'GRAPH_STEP', 'GRAPH_LEVELS', 'GRAPH_REAL', 'GRAPH_SUBSTITUTE']
 
 M = _load_pure(FUNCS, CONSTS)
 CONF = {
@@ -587,29 +587,36 @@ def test_precharge_threshold_line():
 	check('nothing unserved (substitutes do not count)', pl(dirt, stale, demand, alloc, 14.6, now).endswith('nothing unserved — pvpt untouched'))
 
 def test_dirt_graph():
-	print('-g graph: fixed 20 rows, filled square real, empty square substitute')
+	print('-g graph: fixed 20 rows, four heights per row for real data, empty square per row for substitutes')
 	import io, contextlib
 	now = datetime.now().replace(hour=22, minute=50, second=0, microsecond=0)	# slot 91 (22:45)
 	ratio = [None] * 96
-	ratio[91] = 1 - 0.47			# 47 -> 45 row, first column
-	ratio[92] = 1 - 0.95			# 95 -> top row
-	ratio[93] = 1 - 1.20			# above the scale -> top row
-	ratio[94] = 1 + 0.10			# negative dirt% -> bottom row
-	ratio[0] = 1 - 0.30				# 00:00, substitute
-	ratio[90] = 1 - 0.04			# 22:30, last column
+	ratio[91] = 1 - 0.4625			# 46.25 -> 45 row, 1/4, first column
+	ratio[95] = 1 - 0.475			# 47.5 -> 45 row, 1/2
+	ratio[89] = 1 - 0.4875			# 48.75 -> 45 row, 3/4, column 94
+	ratio[92] = 1 - 0.95			# 95 -> boundary pair between the 90 and the 95 row
+	ratio[93] = 1 - 1.20			# above the scale -> upper edge of the top row only
+	ratio[94] = 1 + 0.10			# negative dirt% -> lower edge of the bottom row only
+	ratio[0] = 1 - 0.30				# 00:00, substitute 30 -> 30 row only
+	ratio[1] = 1 - 0.349			# 00:15, substitute 34.9 -> still the 30 row
+	ratio[90] = 1 - 0.04			# 22:30, last column, 3/4 of the 0 row
+	ratio[2] = 1 - 0.806			# 80.6 -> still the 75/80 boundary
+	ratio[3] = 1 - 0.807			# 80.7 -> already 1/4 of the 80 row
 	out = io.StringIO()
 	with contextlib.redirect_stdout(out):
-		M['_dirt_graph'](now, {'ratio': ratio, 'stale': {0}})
+		M['_dirt_graph'](now, {'ratio': ratio, 'stale': {0, 1}})
 	lines = out.getvalue().split('\n')
 	check('header from the slot start', lines[0].startswith('dirt% graph from today 22:45'), lines[0])
 	rows = lines[1:21]
 	check('always 20 rows, 95 down to 0', [int(l[:3]) for l in rows] == list(range(95, -1, -5)))
 	col = lambda row, k: (rows[19 - row // 5] + ' ' * 100)[4 + k]
-	check('47 in the 45 row', col(45, 0) == '■')
-	check('95 and above in the top row', col(95, 1) == '■' and col(95, 2) == '■')
-	check('negative in the bottom row', col(0, 3) == '■')
-	check('substitute as empty square', col(30, 5) == '□')
-	check('last column is the slot before now', col(0, 95) == '■')
+	check('46.25 at 1/4, 47.5 at 1/2, 48.75 at 3/4 of the 45 row', (col(45, 0), col(45, 4), col(45, 94)) == ('▄', '■', '▀'))
+	check('95 as the pair on the 90/95 boundary', col(95, 1) == '▁' and col(90, 1) == '▔')
+	check('above the scale: upper edge of the top row only', col(95, 2) == '▔' and all(col(r, 2) == ' ' for r in range(0, 95, 5)))
+	check('negative: lower edge of the bottom row only', col(0, 3) == '▁' and all(col(r, 3) == ' ' for r in range(5, 100, 5)))
+	check('substitutes: empty square in the row of their band, no pair', col(30, 5) == '□' and col(25, 5) == ' ' and col(30, 6) == '□')
+	check('nearest height: 80.6 on the edge, 80.7 at 1/4', col(80, 7) == '▁' and col(75, 7) == '▔' and col(80, 8) == '▄')
+	check('last column is the slot before now', col(0, 95) == '▀')
 	check('empty slot leaves the column empty', all(col(r, 10) == ' ' for r in range(0, 100, 5)))
 	check('axis: + at full hours', lines[21][4:10] == '-+---+', lines[21])
 	check('hour labels under the +', lines[22][5:7] == '23' and lines[22][9] == '0', lines[22])
