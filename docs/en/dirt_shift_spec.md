@@ -154,7 +154,14 @@ With `precharge_enabled: false` PV pass-through (`pvpt`) is guaranteed at all ti
 minimum gap = (1 − PV_to_bat_efficiency × bat_to_AC_efficiency) × 100 × round_trip_margin
 ```
 
-`round_trip_margin` is the setting between cost and cleanliness: 1.0 diverts as soon as it saves CO₂ on balance; larger values demand a clearer gain, a very large one practically turns precharge off; values below 1.0 count as 1.0.
+`round_trip_margin` is the setting between cost and cleanliness. Precharge sends PV that would otherwise go straight into the house through the battery: the house draws grid power for it now, and later less comes back than was stored, because of the round-trip loss. Total grid import therefore rises by that loss; that is the price. It saves CO₂ only if the later quarter hour is dirtier than the current one by more than that loss.
+
+- **1.0:** The minimum gap equals the round-trip loss. Precharge diverts as soon as it saves CO₂ on balance, even if the gain is small and the extra grid import comparatively large.
+- **above 1.0:** The gap must be larger by this factor. Precharge diverts less often, only for a clear gain, and less extra grid import arises. With the default 1.5 and the default efficiencies of 98 % and 90 % (round-trip loss 11.8 points), the later quarter hour must be dirtier by at least 17.7 points.
+- **very large:** No gap is large enough any more; precharge practically never diverts.
+- **below 1.0:** counts as 1.0, because below it precharge would cost CO₂ even with a perfect forecast.
+
+The loss is related to the full scale, as if the later quarter hour sat at dirt% 100. That is the cautious side: for less dirty targets the true minimum gap would be somewhat smaller. `-v` shows the current gap in the line `precharge: gap … points`.
 
 **Inverter cap** (`precharge_ac_watts`):
 
@@ -268,6 +275,8 @@ Once per calendar day `write_daily_pv_forecast` writes next to `dirt_shift.py` (
 ---
 
 ## Output: -v, -w, -g and -debug
+
+A complete run with `-v -w -g` is shown in the [console output](dirt_shift_console_output.md).
 
 | Switch | Output |
 |---|---|

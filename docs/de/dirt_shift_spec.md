@@ -154,7 +154,14 @@ Mit `precharge_enabled: false` ist die PV-Durchleitung (`pvpt`) jederzeit garant
 Mindestabstand = (1 − PV_to_bat_efficiency × bat_to_AC_efficiency) × 100 × round_trip_margin
 ```
 
-`round_trip_margin` ist die Stellschraube zwischen Kosten und Sauberkeit: 1,0 lenkt um, sobald es netto CO₂ spart; größere Werte verlangen einen deutlicheren Gewinn, ein sehr großer schaltet Precharge praktisch ab; Werte unter 1,0 gelten als 1,0.
+`round_trip_margin` ist die Stellschraube zwischen Kosten und Sauberkeit. Precharge schickt PV, die sonst direkt ins Haus ginge, über den Akku: Das Haus bezieht dafür jetzt Netzstrom, und später kommt wegen des Rundlaufverlusts weniger zurück, als eingelagert wurde. Der Netzbezug steigt also insgesamt um diesen Verlust, das ist der Preis. CO₂ spart das nur, wenn die spätere Viertelstunde um mehr als diesen Verlust dreckiger ist als die jetzige.
+
+- **1,0:** Der Mindestabstand entspricht genau dem Rundlaufverlust. Precharge lenkt um, sobald es netto CO₂ spart, auch wenn der Gewinn klein und der zusätzliche Netzbezug dafür vergleichsweise groß ist.
+- **größer als 1,0:** Der Abstand muss um diesen Faktor größer sein. Precharge lenkt seltener um, nur bei deutlichem Gewinn, und es fällt weniger zusätzlicher Netzbezug an. Mit dem Standard 1,5 und den Standard-Wirkungsgraden 98 % und 90 % (Rundlaufverlust 11,8 Punkte) muss die spätere Viertelstunde um mindestens 17,7 Punkte dreckiger sein.
+- **sehr groß:** Kein Abstand reicht mehr, Precharge lenkt praktisch nie um.
+- **unter 1,0:** gilt als 1,0, denn darunter würde Precharge auch bei perfekter Prognose CO₂ kosten.
+
+Der Verlust wird auf die volle Skala bezogen, so als läge die spätere Viertelstunde bei dirt% 100. Das ist die vorsichtige Seite: Bei weniger dreckigen Zielen wäre der echte Mindestabstand etwas kleiner. Den aktuellen Abstand zeigt `-v` in der Zeile `precharge: gap … points`.
 
 **Wechselrichter-Grenze** (`precharge_ac_watts`):
 
@@ -268,6 +275,8 @@ Einmal pro Kalendertag schreibt `write_daily_pv_forecast` neben `dirt_shift.py` 
 ---
 
 ## Ausgabe: -v, -w, -g und -debug
+
+Ein vollständiger Lauf mit `-v -w -g` steht in der [Konsolenausgabe](../en/dirt_shift_console_output.md) (englisch).
 
 | Schalter | Ausgabe |
 |---|---|

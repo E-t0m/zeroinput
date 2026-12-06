@@ -132,7 +132,7 @@ wallbox: should_on  True    marker(before) True   action: none
 
 `idle` or `engaged` at the end of the energy and voltage lines shows which of that path's two hysteresis thresholds currently applies — both demand more to switch on than to hold; `marker(before)` is the owner marker as it stood before this run. The hourly overview table under `-v` shows PV reference curve, radiation forecast, clear-sky index, expected PV, `basic_load`, balance, dirtiness of the four quarter hours and planned energy per hour; it is followed by the timer lines written. `-debug` additionally shows the raw data (queries per day, hourly values, grid data lists, the timer file's path). The table runs **chronologically from the current hour** (first row) and across midnight into the next day. It is therefore not a calendar day but the rolling 24-hour window every calculation reads forward through — from the wrap of `23` to `0` onward, the rows are tomorrow's forecast. `-avgnew` discards every cache (7-day average, PV curve, radiation forecast, grid data) and refetches all of them.
 
-A complete run with an explanation of every line: [Console output](dirt_shift_console_output.md).
+A complete run with `-v -w -g`: [Console output](dirt_shift_console_output.md). The individual lines are explained in the [specification](dirt_shift_spec.md).
 
 If the values look plausible (plan in the dirty quarter hours, battery content in the expected range), `disable_zeroinput_timer` can be set back to `false`.
 

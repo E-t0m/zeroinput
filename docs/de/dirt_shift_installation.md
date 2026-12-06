@@ -132,7 +132,7 @@ wallbox: should_on  True    marker(before) True   action: none
 
 `idle` bzw. `engaged` am Ende der Energie- und der Spannungszeile zeigt, welche der beiden Hysterese-Schwellen des jeweiligen Pfads gerade gilt — beide fordern zum Einschalten mehr als zum Halten; `marker(before)` ist der Besitzer-Merker vor diesem Lauf. Die stündliche Übersichtstabelle unter `-v` zeigt PV-Referenzkurve, Strahlungsprognose, Klarhimmel-Index, erwartete PV, `basic_load`, Bilanz, Dreckigkeit der vier Viertelstunden und geplante Energie je Stunde; danach folgen die geschriebenen Timer-Zeilen. `-debug` zeigt zusätzlich die Rohdaten (Abfragen je Tag, Stundenwerte, Netzdaten-Listen, Pfad der Timer-Datei). Die Tabelle läuft **chronologisch ab der aktuellen Stunde** (erste Zeile) und über Mitternacht hinweg in den Folgetag. Sie ist also kein Kalendertag, sondern das rollierende 24-Stunden-Fenster, in dem alle Berechnungen vorwärts lesen — ab dem Sprung von `23` auf `0` sind die Zeilen Prognose für morgen. Mit `-avgnew` werden alle Caches (7-Tage-Mittel, PV-Kurve, Strahlungsprognose, Netzdaten) verworfen und neu abgefragt.
 
-Ein vollständiger Lauf mit Erläuterung jeder Zeile: [Konsolenausgabe](../en/dirt_shift_console_output.md) (englisch).
+Ein vollständiger Lauf mit `-v -w -g`: [Konsolenausgabe](../en/dirt_shift_console_output.md) (englisch). Die einzelnen Zeilen erklärt die [Spezifikation](dirt_shift_spec.md).
 
 Stimmen die Werte plausibel (Plan in den dreckigen Viertelstunden, Akkuinhalt im erwarteten Bereich), kann `disable_zeroinput_timer` wieder auf `false` gesetzt werden.
 
