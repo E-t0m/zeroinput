@@ -17,7 +17,7 @@ SRNE controllers (sold as Renogy Rover and under brands such as Rich Solar, PowM
 
 <picture>
 	<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dirt_shift_day_dark.png">
-	<img src="docs/screenshots/dirt_shift_day.png" alt="dirt_shift on a November day: PV covers the house in the morning, the battery takes over when the grid is dirtiest">
+	<img src="docs/screenshots/dirt_shift_day.png" alt="dirt_shift on a December day: PV charges the battery while the grid is least dirty, the battery feeds in when it is dirtiest">
 </picture>
 
 dirt_shift moves the battery discharge into the hours with the dirtiest grid power (purple, right axis).

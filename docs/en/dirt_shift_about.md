@@ -69,16 +69,17 @@ of the battery.
 
 <picture>
 	<source media="(prefers-color-scheme: dark)" srcset="../screenshots/dirt_shift_day_dark.png">
-	<img src="../screenshots/dirt_shift_day.png" alt="dirt_shift on a November day">
+	<img src="../screenshots/dirt_shift_day.png" alt="dirt_shift on a December day">
 </picture>
 
-A Saturday in November, recorded in volkszaehler.org. Purple is the grid dirtiness (right axis), red the grid import, yellow the PV power and green the feed-in of the inverters; PV and feed-in are plotted downwards. Precharge was active with `round_trip_margin` 1.
+A Saturday in December, recorded in volkszaehler.org. Purple is the grid dirtiness (right axis), red the grid import, yellow the PV power and green the feed-in of the inverters; PV and feed-in are plotted downwards. Precharge was active.
 
-- **Morning and midday, dirtiness 30–45 %:** The grid is clean. The feed-in stays throttled to a small part of the PV power (precharge), the rest of the PV charges the battery. During this time the house draws its power from the grid.
-- **From 3 pm, dirtiness 60–68 %:** The grid is at its dirtiest. The battery discharges freely, the feed-in follows the consumption, and the grid import is zero.
-- **From about 7:30 pm:** The battery is empty, the feed-in fades out, and the house draws from the grid again.
+- **Morning, dirtiness 84 to 74 %:** The feed-in follows the PV power.
+- **11 am to 2 pm, dirtiness 71 to 74 %:** These are the least dirty hours of the day. The feed-in stays at zero (precharge), all of the PV power charges the battery, about 2.6 kWh. During this time the house draws its power from the grid.
+- **2 pm to 4 pm, dirtiness rises to 86 %:** The feed-in largely follows the PV again.
+- **From 4 pm, dirtiness 86 to 87 %:** The grid is at its dirtiest. The battery discharges, from 4:15 to 4:45 pm at full power (1.8 kW), then limited by the plan. The quarter hour from 5:30 pm was at 86 %, just below the following ones at 87 %; the battery content was not enough for all of them, so it went to the dirtier ones, and the feed-in pauses for a quarter hour. From about 6:30 pm it fades out, and the battery is empty at about 8 pm.
 
-The energy stored in the battery thus replaces grid power in the dirtiest hours of the day instead of the cleanest.
+The energy stored in the battery thus replaces grid power in the dirtiest hours of the day instead of the least dirty ones: it was charged at midday at 71 to 74 % and discharged from 4 pm at 86 to 87 %.
 
 ## Optional extra features
 

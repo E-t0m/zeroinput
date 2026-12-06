@@ -267,7 +267,7 @@ Einmal pro Kalendertag schreibt `write_daily_pv_forecast` neben `dirt_shift.py` 
 
 ---
 
-## Ausgabe: -v, -w und -debug
+## Ausgabe: -v, -w, -g und -debug
 
 | Schalter | Ausgabe |
 |---|---|

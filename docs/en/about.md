@@ -79,9 +79,9 @@ Both programs plan when the battery is discharged and write the timer file for i
 
 **dirt_shift** shifts the discharge into the hours in which grid power causes the most CO₂. It uses the grid forecast of the Energy-Charts power signal (SMARD where it has nothing), the weather forecast of Open-Meteo, the own consumption of the last days and the reconstructed battery content. Optionally it switches a wallbox into the cleanest hours. More in the [overview](dirt_shift_about.md), the [installation guide](dirt_shift_installation.md) and the [specification](dirt_shift_spec.md).
 
-![dirt_shift on a November day](../screenshots/dirt_shift_day.png)
+![dirt_shift on a December day](../screenshots/dirt_shift_day.png)
 
-In the morning, with a clean grid (purple, right axis), the PV charges the battery and the house draws from the grid. From 3 pm, when the grid is dirtiest, the battery covers the consumption until it is empty at about 7:30 pm.
+At midday, when the grid is least dirty (purple, right axis), the PV charges the battery and the house draws from the grid. From 4 pm, when the grid is dirtiest, the battery discharges until it is empty at about 8 pm.
 
 **tibber** puts the discharge into the most expensive hours of a dynamic tariff. This part is in testing, see the [description](tibber.md).
 

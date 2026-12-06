@@ -69,16 +69,17 @@ gedrängt statt in den Akku.
 
 <picture>
 	<source media="(prefers-color-scheme: dark)" srcset="../screenshots/dirt_shift_day_dark.png">
-	<img src="../screenshots/dirt_shift_day.png" alt="dirt_shift an einem Novembertag">
+	<img src="../screenshots/dirt_shift_day.png" alt="dirt_shift an einem Dezembertag">
 </picture>
 
-Ein Samstag im November, aufgezeichnet in volkszaehler.org. Lila ist die Netzdreckigkeit (rechte Achse), rot der Netzbezug, gelb die PV-Leistung und grün die Einspeisung der Wechselrichter; PV und Einspeisung sind nach unten aufgetragen. Precharge war mit `round_trip_margin` 1 aktiv.
+Ein Samstag im Dezember, aufgezeichnet in volkszaehler.org. Lila ist die Netzdreckigkeit (rechte Achse), rot der Netzbezug, gelb die PV-Leistung und grün die Einspeisung der Wechselrichter; PV und Einspeisung sind nach unten aufgetragen. Precharge war aktiv.
 
-- **Vormittag und Mittag, Dreckigkeit 30–45 %:** Das Netz ist sauber. Die Einspeisung bleibt auf einen kleinen Teil der PV-Leistung gedrosselt (Precharge), der Rest der PV lädt den Akku. Das Haus bezieht seinen Strom in dieser Zeit aus dem Netz.
-- **Ab 15 Uhr, Dreckigkeit 60–68 %:** Das Netz ist am dreckigsten. Der Akku gibt frei ab, die Einspeisung folgt dem Verbrauch, und der Netzbezug liegt bei null.
-- **Ab etwa 19:30 Uhr:** Der Akku ist leer, die Einspeisung läuft aus, und das Haus bezieht wieder aus dem Netz.
+- **Vormittag, Dreckigkeit 84 bis 74 %:** Die Einspeisung folgt der PV-Leistung.
+- **11 bis 14 Uhr, Dreckigkeit 71 bis 74 %:** Das sind die am wenigsten dreckigen Stunden des Tages. Die Einspeisung steht auf null (Precharge), die ganze PV-Leistung lädt den Akku, rund 2,6 kWh. Das Haus bezieht seinen Strom in dieser Zeit aus dem Netz.
+- **14 bis 16 Uhr, Dreckigkeit steigt auf 86 %:** Die Einspeisung folgt wieder weitgehend der PV.
+- **Ab 16 Uhr, Dreckigkeit 86 bis 87 %:** Das Netz ist am dreckigsten. Der Akku gibt ab, von 16:15 bis 16:45 mit voller Leistung (1,8 kW), danach begrenzt nach Plan. Die Viertelstunde ab 17:30 lag mit 86 % knapp unter den folgenden mit 87 %; der Akkuinhalt reichte nicht für alle, also ging er an die dreckigeren, und die Einspeisung setzt eine Viertelstunde aus. Ab etwa 18:30 läuft sie aus, gegen 20 Uhr ist der Akku leer.
 
-Die im Akku gespeicherte Energie ersetzt damit Netzstrom in den dreckigsten Stunden des Tages statt in den saubersten.
+Die im Akku gespeicherte Energie ersetzt damit Netzstrom in den dreckigsten Stunden des Tages statt in den am wenigsten dreckigen: Geladen wurde mittags bei 71 bis 74 %, abgegeben ab 16 Uhr bei 86 bis 87 %.
 
 ## Optionale Zusatzfunktionen
 

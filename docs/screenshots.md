@@ -35,6 +35,6 @@ Override gets active, predictor holds low level
 ![](screenshots/predictor_low_phase_and_peak_override.png)
 
 # dirt_shift
-## a day in November
-Battery charged from PV while the grid is clean, discharged when it is dirtiest
+## a day in December
+Battery charged from PV while the grid is least dirty, discharged when it is dirtiest
 ![](screenshots/dirt_shift_day.png)
